@@ -1,0 +1,88 @@
+users:(id, username, email, version, last_updated, operation_id)
+
+categories: (id, category_name, version, last_updated, operation_id)
+
+posts: (id, user_id, category_id, title, content, version, last_updated, operation_id)
+
+comments: (id, post_id, user_id, comment_text, version, last_updated, operation_id)
+
+likes: (id,post_id, user_id, version, last_updated, operation_id)
+
+replication_logs: (id, table_name, operation_id, record_id, experiment_type, operation_type, version, leader_write_time, follower_write_time, latency_ms)
+
+
+SQL:
+
+-- 1. USERS TABLOSU
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    -- Replikasyon ve Değişiklik Takip Alanları[cite: 24, 25, 26]:
+    version INT NOT NULL DEFAULT 1,
+    last_updated TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    operation_id UUID NOT NULL
+);
+
+-- 2. CATEGORIES TABLOSU
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL,
+    -- Replikasyon ve Değişiklik Takip Alanları[cite: 24, 25, 26]:
+    version INT NOT NULL DEFAULT 1,
+    last_updated TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    operation_id UUID NOT NULL
+);
+
+-- 3. POSTS TABLOSU
+CREATE TABLE posts (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    category_id INT REFERENCES categories(id) ON DELETE SET NULL,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    -- Replikasyon ve Değişiklik Takip Alanları[cite: 24, 25, 26]:
+    version INT NOT NULL DEFAULT 1,
+    last_updated TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    operation_id UUID NOT NULL
+);
+
+-- 4. COMMENTS TABLOSU
+CREATE TABLE comments (
+    id SERIAL PRIMARY KEY,
+    post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    comment_text TEXT NOT NULL,
+    -- Replikasyon ve Değişiklik Takip Alanları[cite: 24, 25, 26]:
+    version INT NOT NULL DEFAULT 1,
+    last_updated TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    operation_id UUID NOT NULL
+);
+
+-- 5. LIKES TABLOSU
+CREATE TABLE likes (
+    id SERIAL PRIMARY KEY,
+    post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    -- Replikasyon ve Değişiklik Takip Alanları[cite: 24, 25, 26]:
+    version INT NOT NULL DEFAULT 1,
+    last_updated TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    operation_id UUID NOT NULL,
+    -- Bir kullanıcının aynı gönderiyi yalnızca bir kez beğenebilmesini garanti eder:
+    CONSTRAINT unique_user_post_like UNIQUE (user_id, post_id)
+);
+
+CREATE TABLE replication_logs (
+	id serial4 NOT NULL,
+	table_name varchar(50) NOT NULL,
+	operation_id uuid NOT NULL,
+	record_id int4 NOT NULL,
+	experiment_type varchar(20) NOT NULL,
+	operation_type varchar(20) NOT NULL,
+	version int4 NOT NULL,
+	leader_write_time timestamp NOT NULL,
+	follower_write_time timestamp NULL,
+	latency_ms int4 NULL,
+	CONSTRAINT replication_logs_pkey PRIMARY KEY (id)
+);
+
